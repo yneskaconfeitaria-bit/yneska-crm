@@ -1,0 +1,20 @@
+rules_version = '2';
+// Regras do banco do painel da Y.A Confeitaria.
+// Só as contas cujo UID está na lista abaixo leem e gravam. Qualquer outra pessoa, mesmo logada, não vê nada.
+// Para achar o UID: Console do Firebase > Authentication > Usuários > coluna "UID do usuário".
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function autorizado() {
+      return request.auth != null && request.auth.uid in [
+        'K5btjxSEQNNaNEaSH50Eey6hoey2', // Sírio
+        'UgMMBaIiBNWOkd2Xgp7ESSNE7u42'  // Yneska
+      ];
+    }
+    function colecaoDoPainel(c) {
+      return c in ['produtos', 'clientes', 'pedidos', 'posts', 'pesquisas', 'insumos', 'config'];
+    }
+    match /{colecao}/{id} {
+      allow read, write: if autorizado() && colecaoDoPainel(colecao);
+    }
+  }
+}

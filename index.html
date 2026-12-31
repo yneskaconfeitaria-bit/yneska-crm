@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf6f1,#131a2a);--ink:light-dark(#1f2a44,#eef0f6);--mute:light-dark(#7d6a62,#a9b0c2);--card:light-dark(#fff,#1c2439);--line:light-dark(#efe4db,#2c3652);--red:light-dark(#cf3f4a,#ff7a83);--redd:light-dark(#b23441,#ff9aa1);--soft:light-dark(#fbe7e8,#3a2333);--leaf:light-dark(#237a4b,#62cf8f);--leafs:light-dark(#e5f2ea,#1b3328);--choc:light-dark(#1f2a44,#c9d3ea);--chocs:light-dark(#f3eee9,#262f47);--cold:light-dark(#e6ecf6,#1e2a40);--coldi:light-dark(#2d4470,#9cc3e6);--warm:light-dark(#f6eee2,#3a2d18);--warmi:light-dark(#8a5a20,#f2b866);--navy:#1f2a44;--coral:#e0525c}
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f1,#131a2a);--ink:light-dark(#1f2a44,#eef0f6);--mute:light-dark(#7d6a62,#a9b0c2);--card:light-dark(#fff,#1c2439);--line:light-dark(#efe4db,#2c3652);--red:light-dark(#cf3f4a,#d9434e);--redd:light-dark(#b23441,#ff9aa1);--soft:light-dark(#fbe7e8,#3a2333);--leaf:light-dark(#237a4b,#62cf8f);--leafs:light-dark(#e5f2ea,#1b3328);--choc:light-dark(#1f2a44,#c9d3ea);--chocs:light-dark(#f3eee9,#262f47);--cold:light-dark(#e6ecf6,#1e2a40);--coldi:light-dark(#2d4470,#9cc3e6);--warm:light-dark(#f6eee2,#3a2d18);--warmi:light-dark(#8a5a20,#f2b866);--navy:#1f2a44;--coral:#e0525c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -154,7 +154,7 @@ h2{font-size:22px}
 .btn.red{background:var(--red);color:#fff;box-shadow:0 6px 16px rgb(207 63 74/.22)}
 section,.kpi,.seg{border-radius:22px;box-shadow:0 1px 2px rgb(31 42 68/.04)}
 section{padding:20px}
-.kpi.hero{background:var(--navy);color:#fff;box-shadow:0 10px 30px rgb(31 42 68/.18)}
+.kpi.hero{background:light-dark(#1f2a44,#2b3a63);color:#fff;box-shadow:0 10px 30px rgb(31 42 68/.18)}
 .kpi.hero span{color:#c9b9ae;opacity:1}
 .bar{background:var(--chocs)}.bar i{background:var(--coral)}.bar i.c{background:#3a4a72}
 .chip.on{background:var(--navy);border-color:var(--navy)}
@@ -258,7 +258,7 @@ dialog::backdrop{background:rgb(20 26 42/.5)}
  <div class="top"><img class="mlogo" src="logo-selo.png" alt="" width="44" height="44"><h1><span id="saud">Olá, Yneska</span><small></small></h1><button class="btn red" id="novoPed">+ Novo pedido</button></div>
  <div id="status" class="note"><span>Carregando dados…</span></div>
  <div id="view"></div>
- <p style="text-align:center;margin-top:28px"><button type="button" class="linkbtn" id="impBtn">Importar dados (arquivo .json)</button><input type="file" id="impFile" accept=".json,application/json" hidden></p>
+ <p style="text-align:center;margin-top:28px"><button type="button" class="linkbtn" id="impBtn">Importar dados (arquivo .json)</button><input type="file" id="impFile" hidden></p>
 </main>
 <nav class="tabbar" id="tabbar" aria-label="Menu">
  <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoje</a>
@@ -1033,9 +1033,12 @@ $('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let J;tr
  abrir('Importar dados',`<p style="margin-top:0">${esc(J.origem||f.name)}</p><ul class="ul">${ok.map(c=>`<li>${Object.keys(cols[c]).length} ${NOM[c]||c}</li>`).join('')}</ul>
  <p class="sub" style="margin-top:10px">${novos} novos e ${tot-novos} que já existem e serão atualizados. Nada é apagado.</p>
  <div class="acts"><span class="grow"></span><button class="btn red" id="impGo">Importar ${tot} registros</button></div><p class="sub" id="impSt" role="status"></p>`);
- $('#impGo').onclick=async()=>{const b=$('#impGo');b.disabled=true;let n=0,err=0;const L=[];for(const c of ok)for(const[id,o0]of Object.entries(cols[c])){const{_base,...o}=o0;const ex=S[c][id];if(!ex&&_base===undefined&&J.mesclar&&o0._so_atualiza)continue;const m=J.mesclar?{...(ex||_base||{}),...o}:{...o};delete m._so_atualiza;L.push([c,{...m,id}])}
-  for(let i=0;i<L.length;i+=25){await Promise.all(L.slice(i,i+25).map(([c,o])=>db.doc(c+'/'+o.id).set(o).then(()=>n++,()=>err++)));$('#impSt').textContent=`Gravando… ${Math.min(i+25,L.length)} de ${L.length}`}
-  $('#impSt').textContent=err?`${n} gravados, ${err} com erro. Tente de novo.`:`Pronto: ${n} registros importados.`;b.textContent='Concluído';if(!err)setTimeout(()=>{dlg.close();toast('Dados importados')},1200)}};
+ $('#impGo').onclick=async()=>{const b=$('#impGo');b.disabled=true;b.textContent='Importando…';$('#impSt').textContent='Preparando…';try{let n=0,err=0;const L=[];for(const c of ok)for(const[id,o0]of Object.entries(cols[c])){const{_base,...o}=o0;const ex=S[c][id];if(!ex&&_base===undefined&&J.mesclar&&o0._so_atualiza)continue;const m=J.mesclar?{...(ex||_base||{}),...o}:{...o};delete m._so_atualiza;L.push([c,{...m,id}])}
+  const pul=tot-L.length;let pend=0;const erros=[];
+  for(let i=0;i<L.length;i+=25){await Promise.all(L.slice(i,i+25).map(([c,o])=>db.doc(c+'/'+o.id).set(o,{espera:true}).then(r=>{if(r==='pendente')pend++;else n++},e=>{err++;erros.push(NOM[c]+' '+o.id+': '+(e&&e.code==='permission-denied'?'sem permissão (confira se entrou com a conta certa)':(e&&e.message||e)))})));$('#impSt').textContent=`Gravando… ${Math.min(i+25,L.length)} de ${L.length}`}
+  const pulTxt=pul?` ${pul} não entraram porque só atualizam registros que ainda não existem aqui${cols.pedidos&&!Object.keys(S.pedidos).length?' (importe antes o arquivo do Instagram e depois este de novo)':''}.`:'';
+  $('#impSt').innerHTML=(err?`<b style="color:var(--red)">${n} gravados, ${err} com erro.</b> ${esc(erros.slice(0,3).join(' · '))}`:pend?`${n} gravados no banco. ${pend} ficaram guardados neste aparelho e sobem quando a internet voltar. Não feche o painel até lá.`:`Pronto: ${n} registros gravados no banco.`)+esc(pulTxt);
+  b.textContent='Concluído';if(!err&&!pend&&!pul)setTimeout(()=>{dlg.close();toast('Dados importados')},1500)}catch(e){b.disabled=false;b.textContent='Tentar de novo';$('#impSt').innerHTML='<b style="color:var(--red)">Não importou: '+esc(e&&e.message||e)+'</b>'}}};
 /* ---------- eventos ---------- */
 $('#novoPed').onclick=$('#tbPed').onclick=()=>{if(got.size<NC){toast('Aguarde os dados carregarem');return}formPedido()};
 $('#tbMais').onclick=abrirMais;

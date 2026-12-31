@@ -1,0 +1,5 @@
+# Dados de clientes nunca entram no repositório público
+*.json
+*.xlsx
+*.csv
+dados*/

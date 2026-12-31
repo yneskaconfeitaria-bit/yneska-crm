@@ -164,6 +164,7 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
 <main class="wrap">
  <div id="status" class="note"><span>Carregando dados…</span></div>
  <div id="view"></div>
+ <p style="text-align:center;margin-top:28px"><button type="button" class="linkbtn" id="impBtn">Importar dados (arquivo .json)</button><input type="file" id="impFile" accept=".json,application/json" hidden></p>
 </main>
 <nav class="tabbar" id="tabbar" aria-label="Menu">
  <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoje</a>
@@ -220,7 +221,10 @@ const salvar=async(c,o)=>{if(!db){toast('Sem conexão com o banco de dados');ret
 const apagar=async(c,id)=>{try{await db.doc(c+'/'+id).delete();return true}catch(e){toast('Não apagou: '+(e.message||e));return false}};
 
 const zap=(tel,msg)=>{let d=String(tel||'').replace(/\D/g,'');if(!d)return'';if(!(d.startsWith('55')&&d.length>=12))d='55'+d;return'https://wa.me/'+d+'?text='+encodeURIComponent(msg)};
-const nomeItens=p=>(p.itens||[]).map(i=>(i.q>1?i.q+'× ':'')+(S.produtos[i.p]?.nome||'item')).join(', ');
+const nomeItens=p=>(p.itens||[]).map(i=>(i.q>1&&!i.qn?i.q+'× ':'')+(S.produtos[i.p]?.nome||i.n||'item')).join(', ')||'itens não informados';
+const val=p=>p.sem_valor&&!(+p.total>0)?'<span class="tag">sem valor</span>':brl(p.total)+(p.sem_valor?'<small style="display:block;font-size:12px;color:var(--mute)">parcial</small>':'');
+const igLink=h=>h?'https://ig.me/m/'+encodeURIComponent(String(h).replace(/^@/,'')):'';
+const contato=(c,m)=>{const z=zap(c.whats,m);if(z)return`<a class="btn leaf sm" href="${esc(z)}" target="_blank" rel="noopener">WhatsApp</a>`;const g=igLink(c.insta);if(g)return`<a class="btn red sm" href="${esc(g)}" target="_blank" rel="noopener" data-msg="${esc(m)}">Instagram</a>`;return'<span class="tag">sem contato</span>'};
 
 /* ---------- cálculos ---------- */
 function calc(){
@@ -228,10 +232,11 @@ function calc(){
  const cli={};
  for(const c of Object.values(S.clientes))cli[c.id]={...c,peds:[],gasto:0};
  for(const p of peds)if(cli[p.cliente]){cli[p.cliente].peds.push(p);cli[p.cliente].gasto+=+p.total||0}
+ for(const c of Object.values(cli))if(+c.gasto_inf>c.gasto)c.gasto=+c.gasto_inf;
  for(const c of Object.values(cli)){
   c.n=c.peds.length;c.ult=c.peds[0]?.data||'';c.sem=c.ult?dias(parse(c.ult),t):null;
   const cr=c.criado?dias(parse(c.criado),t):999;
-  c.status=!c.n?(cr<=30?'Quente':'Frio'):c.sem<=45?(c.n>=2?'Recorrente':'Quente'):c.sem<=90?'Esfriando':'Frio';
+  c.status=!c.n?'Interessada':c.sem<=45?(c.n>=2?'Recorrente':'Quente'):c.sem<=90?'Esfriando':'Frio';
  }
  const prod={};
  for(const p of Object.values(S.produtos))prod[p.id]={...p,q:0,rec:0,custo:0,ult:'',q60:0,r60:0};
@@ -239,11 +244,11 @@ function calc(){
  for(const p of peds){
   const d=parse(p.data),age=dias(d,t);
   mes[mesK(p.data)]=(mes[mesK(p.data)]||0)+(+p.total||0);
-  const c=p.canal||'Outro';canal[c]=canal[c]||{v:0,n:0};canal[c].v+=+p.total||0;canal[c].n++;
+  const c=p.canal||'Outro';canal[c]=canal[c]||{v:0,n:0,nv:0};canal[c].v+=+p.total||0;canal[c].n++;if(!p.sem_valor)canal[c].nv++;
   sem[d.getDay()]+=+p.total||0;
   const o=p.ocasiao&&p.ocasiao!=='Sem ocasião'?p.ocasiao:null;
   if(o){ocas[o]=ocas[o]||{v:0,n:0,prods:{}};ocas[o].v+=+p.total||0;ocas[o].n++}
-  for(const i of p.itens||[]){const x=prod[i.p];if(!x)continue;const q=+i.q||0,v=q*(+i.v||+x.preco||0);
+  for(const i of p.itens||[]){const x=prod[i.p];if(!x)continue;const q=+i.q||0,v=i.sv?0:q*(+i.v||+x.preco||0);
    x.q+=q;x.rec+=v;x.custo+=q*(+x.custo_un||0);if(!x.ult||p.data>x.ult)x.ult=p.data;if(age<=60){x.q60+=q;x.r60+=v}
    const k=x.categoria||'Outros';cat[k]=cat[k]||{q:0,rec:0,custo:0};cat[k].q+=q;cat[k].rec+=v;cat[k].custo+=q*(+x.custo_un||0);
    if(o)ocas[o].prods[x.id]=(ocas[o].prods[x.id]||0)+q}
@@ -258,7 +263,8 @@ function calc(){
  const vMes=pedMes.reduce((s,p)=>s+(+p.total||0),0);
  const clis=Object.values(cli),comPed=clis.filter(c=>c.n>0);
  const recompra=comPed.length?comPed.filter(c=>c.n>=2).length/comPed.length:0;
- const ticket=peds.length?peds.reduce((s,p)=>s+(+p.total||0),0)/peds.length:0;
+ const comV=peds.filter(p=>!p.sem_valor),semV=peds.length-comV.length;
+ const ticket=comV.length?comV.reduce((s,p)=>s+(+p.total||0),0)/comV.length:0;
  // lista "chamar hoje"
  const chamar=[];const ja=new Set();
  for(const p of peds){if(!p.lembrar||p.feito||!cli[p.cliente])continue;if(parse(p.lembrar)>t)continue;if(ja.has(p.cliente))continue;
@@ -268,7 +274,10 @@ function calc(){
  for(const c of clis){if(!c.aniver||ja.has(c.id))continue;const[m,d]=c.aniver.slice(5).split('-').map(Number);let a=new Date(t.getFullYear(),m-1,d);if(a<t)a=new Date(t.getFullYear()+1,m-1,d);const f=dias(t,a);if(f<=10){ja.add(c.id);chamar.push({tipo:'aniver',c,falta:f})}}
  for(const c of clis.filter(c=>c.n>=2&&c.sem>45&&!ja.has(c.id)).sort((a,b)=>b.gasto-a.gasto).slice(0,5)){ja.add(c.id);chamar.push({tipo:'sumido',c})}
  const futuros=peds.filter(p=>p.lembrar&&!p.feito&&cli[p.cliente]&&parse(p.lembrar)>t&&dias(t,parse(p.lembrar))<=7).sort((a,b)=>a.lembrar<b.lembrar?-1:1);
- return{t,peds,cli,clis,prod,mes,canal,sem,ocas,cat,vMes,ant,pedMes,recompra,ticket,chamar,futuros,comPed}
+ const orc=[];for(const c of clis)for(const o of c.orcamentos||[]){if(!o.data)continue;const d=dias(parse(o.data),t);if(d<0||d>21||(c.ult&&c.ult>=o.data)||o.parou==='cliente')continue;orc.push({c,o,d})}
+ orc.sort((a,b)=>a.d-b.d);
+ const pmV=pedMes.filter(p=>!p.sem_valor);
+ return{orc,semV,pmV,t,peds,cli,clis,prod,mes,canal,sem,ocas,cat,vMes,ant,pedMes,recompra,ticket,chamar,futuros,comPed}
 }
 
 /* ---------- mensagens ---------- */
@@ -277,26 +286,28 @@ const msg=(x)=>{const n=first(x.c.nome);
  if(x.tipo==='sumido')return`Oi ${n}! Aqui é a Yneska, da Y.A Confeitaria. Faz um tempinho que você não pede e eu lembrei de você! Essa semana tem novidade no cardápio, posso te mandar?`;
  const it=nomeItens(x.p);return`Oi ${n}! Aqui é a Yneska, da Y.A Confeitaria. Da última vez você levou ${it}. Bateu vontade de novo? Essa semana ainda tenho horário pra encomenda 🍓`};
 const motivo=x=>x.tipo==='aniver'?(x.falta===0?'Aniversário hoje':'Aniversário em '+x.falta+' dia'+(x.falta>1?'s':'')):x.tipo==='sumido'?`Sem comprar há ${x.c.sem} dias · já gastou ${brl(x.c.gasto)}`:`Lembrete de ${fmtD(x.p.lembrar)} · levou ${nomeItens(x.p)}${x.p.ocasiao&&x.p.ocasiao!=='Sem ocasião'?' ('+x.p.ocasiao+')':''}`;
-const tagSt=s=>`<span class="tag ${{Recorrente:'g',Quente:'r',Esfriando:'w',Frio:'f'}[s]||''}">${esc(s)}</span>`;
+const tagSt=s=>`<span class="tag ${{Recorrente:'g',Quente:'r',Esfriando:'w',Frio:'f',Interessada:''}[s]||''}">${esc(s)}</span>`;
 
 /* ---------- views ---------- */
 function vHoje(C){
  const v=C.ant?(C.vMes-C.ant)/C.ant:null;
- const chamarHtml=C.chamar.length?C.chamar.map((x,i)=>{const z=zap(x.c.whats,msg(x));return`<div class="item"><div class="tx cli" data-cli="${esc(x.c.id)}"><b>${esc(x.c.nome)}</b><small>${esc(motivo(x))}</small></div>
-  ${z?`<a class="btn leaf sm" href="${esc(z)}" target="_blank" rel="noopener">WhatsApp</a>`:'<span class="tag">sem WhatsApp</span>'}
+ const chamarHtml=C.chamar.length?C.chamar.map((x,i)=>{return`<div class="item"><div class="tx cli" data-cli="${esc(x.c.id)}"><b>${esc(x.c.nome)}</b><small>${esc(motivo(x))}</small></div>
+  ${contato(x.c,msg(x))}
   ${x.tipo==='lembrete'?`<button class="btn ghost sm" data-feito="${esc(x.p.id)}">Feito</button>`:''}</div>`}).join(''):'<p class="empty">Ninguém para chamar hoje. Bom dia para postar no Instagram!</p>';
  const fut=C.futuros.length?C.futuros.map(p=>`<div class="item"><div class="tx cli" data-cli="${esc(p.cliente)}"><b>${esc(C.cli[p.cliente].nome)}</b><small>${fmtD(p.lembrar)} · ${esc(nomeItens(p))}</small></div></div>`).join(''):'<p class="empty">Nenhum lembrete nos próximos 7 dias.</p>';
  const datas=proxDatas().slice(0,3).map(D=>{const o=C.ocas[D.oc||D.n];let top='';if(o){const ids=Object.entries(o.prods).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>C.prod[e[0]]?.nome).filter(Boolean);if(ids.length)top='Vendeu mais: '+ids.join(' e ')}
   return`<div class="item"><div class="tx"><b>${esc(D.n)} · ${pad(D.d.getDate())}/${pad(D.d.getMonth()+1)}</b><small>${esc(top||'Sem histórico ainda. Monte um kit e abra encomendas.')}</small></div><span class="tag ${D.falta<=21?'r':''}">faltam ${D.falta} dias</span></div>`}).join('');
- const rec=C.peds.slice(0,8).map(p=>`<div class="item cli" data-ped="${esc(p.id)}"><div class="tx"><b>${esc(C.cli[p.cliente]?.nome||'Venda avulsa')}</b><small>${fmtD(p.data)} · ${esc(p.canal||'')} · ${esc(nomeItens(p))}</small></div><span class="money">${brl(p.total)}</span></div>`).join('')||'<p class="empty">Nenhum pedido ainda. Toque em + Pedido.</p>';
+ const rec=C.peds.slice(0,8).map(p=>`<div class="item cli" data-ped="${esc(p.id)}"><div class="tx"><b>${esc(C.cli[p.cliente]?.nome||'Venda avulsa')}</b><small>${fmtD(p.data)} · ${esc(p.canal||'')} · ${esc(nomeItens(p))}</small></div><span class="money">${val(p)}</span></div>`).join('')||'<p class="empty">Nenhum pedido ainda. Toque em + Pedido.</p>';
+ const orcH=C.orc.slice(0,8).map(({c,o,d})=>`<div class="item"><div class="tx cli" data-cli="${esc(c.id)}"><b>${esc(c.nome)}</b><small>${d===0?'hoje':d===1?'ontem':'há '+d+' dias'} · ${esc(o.pediu||'pediu orçamento')}${o.valor?' · '+esc(o.valor):''}${o.parou==='Yneska'?' · a última mensagem foi sua':''}</small></div>${contato(c,`Oi ${first(c.nome)}! Aqui é a Yneska, da Y.A Confeitaria. Você tinha me perguntado sobre ${o.pediu||'uns doces'}. Ainda quer? Essa semana tenho horário 🍓`)}</div>`).join('');
  return`<div class="kpis">
-  <div class="kpi hero"><span>Vendas em ${MESES[C.t.getMonth()]}</span><b>${brl(C.vMes)}</b><span>${v===null?'primeiro mês':`<span class="${v>=0?'up':'down'}">${v>=0?'+':''}${pct(v)}</span> vs mesmo período de ${MESES[(C.t.getMonth()+11)%12]}`}</span></div>
-  <div class="kpi"><span>Pedidos no mês</span><b>${C.pedMes.length}</b><span>ticket médio ${brl(C.pedMes.length?C.vMes/C.pedMes.length:0)}</span></div>
+  <div class="kpi hero"><span>Vendas em ${MESES[C.t.getMonth()]}</span><b>${brl(C.vMes)}</b><span>${C.pmV.length<C.pedMes.length?'sem contar '+(C.pedMes.length-C.pmV.length)+' pedidos sem valor · ':''}${v===null?'primeiro mês':`<span class="${v>=0?'up':'down'}">${v>=0?'+':''}${pct(v)}</span> vs mesmo período de ${MESES[(C.t.getMonth()+11)%12]}`}</span></div>
+  <div class="kpi"><span>Pedidos no mês</span><b>${C.pedMes.length}</b><span>ticket médio ${brl(C.pmV.length?C.pmV.reduce((s,p)=>s+(+p.total||0),0)/C.pmV.length:0)}${C.pmV.length<C.pedMes.length?' · '+(C.pedMes.length-C.pmV.length)+' sem valor':''}</span></div>
   <div class="kpi"><span>Para chamar hoje</span><b>${C.chamar.length}</b><span>clientes com motivo para comprar</span></div>
   <div class="kpi"><span>Voltaram a comprar</span><b>${pct(C.recompra)}</b><span>dos ${C.comPed.length} clientes</span></div></div>
  <div class="grid2">
- <section><h2>Chamar hoje</h2><p class="sub">Lembretes vencidos, aniversários e clientes que sumiram. O botão abre o WhatsApp com a mensagem pronta.</p>${chamarHtml}</section>
+ <section><h2>Chamar hoje</h2><p class="sub">Lembretes vencidos, aniversários e clientes que sumiram. O botão abre o WhatsApp com a mensagem pronta. No Instagram, a mensagem é copiada para você colar.</p>${chamarHtml}</section>
  <div style="display:grid;gap:16px;align-content:start">
+ ${orcH?`<section><h2>Orçamentos para retomar</h2><p class="sub">Pediram preço nos últimos 21 dias e não fecharam. Uma mensagem curta traz parte delas de volta.</p>${orcH}</section>`:''}
  <section><h2>Próximas datas que vendem</h2><p class="sub">Comece a divulgar umas 3 semanas antes.</p>${datas}</section>
  <section><h2>Lembretes da semana</h2>${fut}</section></div></div>
  <section style="margin-top:16px"><h2>Últimos pedidos</h2><p class="sub">Toque num pedido para corrigir.</p>${rec}</section>`
@@ -304,7 +315,7 @@ function vHoje(C){
 
 function vClientes(C){
  const b=busca.toLowerCase();
- let l=C.clis.filter(c=>!b||(c.nome+' '+(c.whats||'')+' '+(c.bairro||'')).toLowerCase().includes(b));
+ let l=C.clis.filter(c=>!b||(c.nome+' '+(c.whats||'')+' '+(c.bairro||'')+' '+(c.insta||'')).toLowerCase().includes(b));
  if(filtro!=='todos')l=l.filter(c=>c.status===filtro);
  l.sort((a,b)=>b.gasto-a.gasto);
  const fs=['todos',...SEG.map(s=>s.k)];
@@ -312,7 +323,7 @@ function vClientes(C){
  return`<div class="segs">${segs}</div><section><h2>Clientes</h2><p class="sub">${C.clis.length} cadastrados · ordenados por quanto já gastaram.</p>
  <div class="tools"><input id="busca" type="search" placeholder="Buscar por nome, telefone ou bairro" value="${esc(busca)}"><button class="btn red" id="novoCli">+ Cliente</button></div>
  <div class="chips" style="margin-bottom:8px">${fs.map(f=>`<button class="chip ${filtro===f?'on':''}" data-f="${f}">${f==='todos'?'Todos':f}</button>`).join('')}</div>
- <div id="lista">${l.map(c=>`<div class="item cli" data-cli="${esc(c.id)}"><div class="tx"><b>${esc(c.nome)}</b><small>${c.n} pedido${c.n===1?'':'s'}${c.ult?' · último em '+fmtD(c.ult):''}${c.bairro?' · '+esc(c.bairro):''}</small></div>${tagSt(c.status)}<span class="money">${brl(c.gasto)}</span></div>`).join('')||'<p class="empty">Nenhum cliente encontrado.</p>'}</div></section>`
+ <div id="lista">${l.map(c=>`<div class="item cli" data-cli="${esc(c.id)}"><div class="tx"><b>${esc(c.nome)}</b><small>${c.n} pedido${c.n===1?'':'s'}${c.ult?' · último em '+fmtD(c.ult):''}${c.bairro?' · '+esc(c.bairro):''}${c.insta?' · @'+esc(c.insta):''}</small></div>${tagSt(c.status)}<span class="money">${brl(c.gasto)}</span></div>`).join('')||'<p class="empty">Nenhum cliente encontrado.</p>'}</div></section>`
 }
 
 const barras=(rows,cls='')=>{if(!rows.length)return'';const mx=Math.max(1,...rows.map(r=>r.x));return`<div class="bars">${rows.map(r=>`<div class="row"><span>${esc(r.n)}</span><div class="bar"><i class="${cls}" style="width:${Math.max(4,r.x/mx*100)}%">${esc(r.lab??'')}</i></div><span class="v">${r.v}</span></div>`).join('')}</div>`};
@@ -322,7 +333,7 @@ function insights(C){
  const r60=[...P].filter(p=>p.r60>0).sort((a,b)=>b.r60-a.r60);
  if(r60.length>=2){const a=r60[0],b=r60[1];I.push(['Oportunidade',`<b>${esc(a.nome)}</b> faturou ${Math.round((a.r60/b.r60-1)*100)}% mais que <b>${esc(b.nome)}</b> nos últimos 60 dias. Garanta insumo e deixe sempre no destaque do Instagram.`])}
  const parados=P.filter(p=>p.sem===null||p.sem>30);
- if(parados.length)I.push(['Atenção',`${parados.map(p=>'<b>'+esc(p.nome)+'</b>').join(', ')} não vende${parados.length>1?'m':''} há mais de 30 dias. Faça uma oferta em combo com o carro-chefe ou tire do cardápio.`]);
+ if(parados.length)I.push(['Atenção',`${parados.slice(0,5).map(p=>'<b>'+esc(p.nome)+'</b>').join(', ')}${parados.length>5?' e mais '+(parados.length-5)+' doces':''} não vende${parados.length>1?'m':''} há mais de 30 dias. Faça uma oferta em combo com o carro-chefe ou tire do cardápio.`]);
  const baixa=P.filter(p=>p.mg!==null&&+p.custo_un>0&&p.mg<.45).sort((a,b)=>a.mg-b.mg);
  if(baixa.length)I.push(['Atenção',`Margem baixa: ${baixa.map(p=>`<b>${esc(p.nome)}</b> (${pct(p.mg)})`).join(', ')}. Para doce artesanal o ideal é ficar acima de 50%. Reveja preço, tamanho ou custo.`]);
  const prej=Object.values(S.produtos).filter(p=>p.ativo!==false).map(p=>({p,r:precoDe(p)})).filter(x=>x.r&&x.r.st[1]==='r');
@@ -335,8 +346,8 @@ function insights(C){
  const doAn=C.clis.filter(c=>c.origem==='Anúncio'),doAnP=doAn.filter(c=>c.n>0);
  if(doAn.length)I.push([doAnP.filter(c=>c.n>=2).length?'Oportunidade':'Dica',`${doAn.length} cliente${doAn.length>1?'s':''} chegaram pelo anúncio: ${doAnP.length} já compraram e ${doAnP.filter(c=>c.n>=2).length} voltaram a comprar. ${doAnP.filter(c=>c.n===1).length?'Mande a mensagem de 2ª compra para quem comprou só uma vez: é o que faz o anúncio se pagar.':''}`]);
  const vip=[...C.clis].sort((a,b)=>b.gasto-a.gasto)[0];
- if(vip&&vip.gasto>0)I.push(['Oportunidade',`<b>${esc(vip.nome)}</b> é sua melhor cliente: ${brl(vip.gasto)} em ${vip.n} pedidos. Mande um mimo ou peça indicação de amigas.`]);
- const cs=Object.entries(C.canal).map(([k,o])=>({k,t:o.v/o.n,v:o.v})).sort((a,b)=>b.t-a.t);
+ if(vip&&vip.gasto>0)I.push(['Oportunidade',`<b>${esc(vip.nome)}</b> é sua melhor cliente: ${brl(vip.gasto)} em ${vip.n} pedido${vip.n===1?'':'s'}. Mande um mimo ou peça indicação de amigas.`]);
+ const cs=Object.entries(C.canal).filter(([k,o])=>o.nv).map(([k,o])=>({k,t:o.v/o.nv,v:o.v})).sort((a,b)=>b.t-a.t);
  if(cs.length>=2)I.push(['Dica',`Ticket médio por canal: ${cs.map(c=>`${esc(c.k)} ${brl(c.t)}`).join(' · ')}. ${esc(cs[0].k)} traz os pedidos maiores.`]);
  const ds=C.sem.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
  if(ds[0].v>0)I.push(['Dica',`${SEM[ds[0].i][0].toUpperCase()+SEM[ds[0].i].slice(1)} é o dia que mais vende. Poste e impulsione na véspera.`]);
@@ -345,23 +356,40 @@ function insights(C){
  return I
 }
 
+function vInsta(C){
+ const I=S.config.insta;if(!I)return'';
+ const limpa=t=>String(t).replace(/\s*\(.*$/,'');
+ const meses=(I.meses||[]).map(r=>({n:r[0],x:+r[1]||0,lab:(+r[2]||0)+' ped.',v:r[1]?brl(+r[1]):'—'}));
+ const proc=(I.procura||[]).filter(r=>r[0]!=='elogio').slice(0,10).map(r=>({n:limpa(r[1]).replace(/^preço\/disponibilidade: /,''),x:+r[2]||0,lab:r[2],v:esc(r[0])}));
+ const grp=k=>(I.publico||[]).filter(r=>r[0]===k&&r[2]);
+ const pb=(k,n,cls)=>{const g=grp(k).slice(0,n);const tot=g.reduce((s,r)=>s+(+r[2]||0),0);return barras(g.map(r=>({n:limpa(r[1]),x:+r[2]||0,lab:k==='horário'?'':((String(r[1]).match(/\(([\d,]+%)/)||[])[1]||pct((+r[2]||0)/(tot||1))),v:Math.round(+r[2]||0)+''})),cls)};
+ const nf=C.clis.reduce((s,c)=>s+(c.orcamentos||[]).length,0),nfY=C.clis.reduce((s,c)=>s+(c.orcamentos||[]).filter(o=>o.parou==='Yneska').length,0);
+ return`<section style="grid-column:1/-1"><h2>Do Instagram (análise de ${esc(fmtD(I.importado||''))})</h2><p class="sub">Números tirados das conversas e estatísticas do Instagram. O faturamento por mês é o que aparece escrito nas conversas: o real é maior, porque muito pedido não tem valor no texto.</p>
+ <div class="kpis"><div class="kpi"><span>Orçamentos que não fecharam</span><b>${nf}</b><span>em ${nfY} a última mensagem foi da Yneska</span></div>
+ <div class="kpi"><span>Mais perguntado</span><b style="font-size:20px">${esc(proc[0]?.n||'—')}</b><span>${proc[0]?proc[0].x+' vezes':''}</span></div></div>
+ <div class="grid2"><div><h2>Faturamento por mês</h2>${barras(meses,'c')}</div><div><h2>O que mais perguntam</h2>${barras(proc)}</div>
+ <div><h2>Idade de quem segue</h2>${pb('idade',7,'l')}</div><div><h2>Horário com mais seguidores online</h2>${pb('horário',8,'c')}</div>
+ <div><h2>Cidades</h2>${pb('cidade',6,'l')}</div><div><h2>Gênero</h2>${pb('gênero',2)}</div></div>
+ ${(I.oportunidades||[]).length?`<h2 style="margin-top:14px">Oportunidades apontadas</h2>${I.oportunidades.map(r=>`<div class="ins"><span class="tag ${r[2]==='fato'?'g':''}">${esc(r[2]||'')}</span><p><b>${esc(r[0])}</b><br><small>${esc(r[1])}</small></p></div>`).join('')}`:''}</section>`
+}
 function vIntel(C){
  const P=Object.values(C.prod).filter(p=>p.q>0).sort((a,b)=>b.rec-a.rec);
  const top=P[0];const cats=Object.entries(C.cat).sort((a,b)=>b[1].rec-a[1].rec);
- const tot=P.reduce((s,p)=>s+p.rec,0),cus=P.reduce((s,p)=>s+(p.custo||0),0);
+ const tot=P.reduce((s,p)=>s+p.rec,0),PC=P.filter(p=>+p.custo_un>0),totC=PC.reduce((s,p)=>s+p.rec,0),cus=PC.reduce((s,p)=>s+(p.custo||0),0);
  const ms=[];for(let i=5;i>=0;i--){const d=new Date(C.t.getFullYear(),C.t.getMonth()-i,1);const k=iso(d).slice(0,7);ms.push({n:MESES[d.getMonth()]+'/'+String(d.getFullYear()).slice(2),x:C.mes[k]||0,v:brl(C.mes[k]||0)})}
  const ins=insights(C);
  return`<div class="kpis">
   <div class="kpi hero"><span>Doce campeão</span><b style="font-size:24px">${esc(top?.nome||'—')}</b><span>${top?brl(top.rec)+' em '+top.q+' unidades':'sem vendas ainda'}</span></div>
   <div class="kpi"><span>Categoria campeã</span><b style="font-size:24px">${esc(cats[0]?.[0]||'—')}</b><span>${cats[0]?pct(cats[0][1].rec/(tot||1))+' do faturamento':''}</span></div>
-  <div class="kpi"><span>Margem média</span><b>${tot?pct((tot-cus)/tot):'—'}</b><span>sobre os doces com custo preenchido</span></div>
-  <div class="kpi"><span>Ticket médio</span><b>${brl(C.ticket)}</b><span>em ${C.peds.length} pedidos</span></div></div>
+  <div class="kpi"><span>Margem média</span><b>${totC?pct((totC-cus)/totC):'—'}</b><span>sobre os doces com custo preenchido</span></div>
+  <div class="kpi"><span>Ticket médio</span><b>${brl(C.ticket)}</b><span>em ${C.peds.length-C.semV} pedidos com valor${C.semV?' ('+C.semV+' sem valor)':''}</span></div></div>
  <section><h2>Sugestões automáticas</h2><p class="sub">Calculadas a partir dos pedidos registrados. Quanto mais pedidos, melhor fica.</p>
  ${ins.map(([t,h])=>`<div class="ins"><span class="tag ${t==='Atenção'?'r':t==='Oportunidade'?'g':''}">${t}</span><p>${h}</p></div>`).join('')||'<p class="empty">Registre alguns pedidos para ver sugestões.</p>'}</section>
  <section><h2>Ranking de doces</h2><p class="sub">Barra = unidades vendidas. Ao lado, faturamento e margem.</p>
  ${barras(P.map(p=>({n:p.nome,x:p.q,lab:p.q,v:`${brl(p.rec)}<small>${p.mg===null||!(+p.custo_un>0)?'sem custo':'margem '+pct(p.mg)}</small>`})))}</section>
  <div class="grid2">
  <section><h2>Por categoria</h2><p class="sub">Faturamento de cada linha de produto.</p>${barras(cats.map(([k,o])=>({n:k,x:o.rec,lab:pct(o.rec/(tot||1)),v:brl(o.rec)})),'c')}</section>
+${vInsta(C)}
  <section><h2>Últimos 6 meses</h2><p class="sub">Faturamento por mês, com taxa de entrega.</p>${barras(ms,'c')}</section>
  <section><h2>Canais</h2><p class="sub">De onde vêm as vendas.</p>${barras(Object.entries(C.canal).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>({n:k,x:o.v,lab:o.n+' ped.',v:brl(o.v)})),'l')}</section>
  <section><h2>Ocasiões</h2><p class="sub">Por que as pessoas compram.</p>${barras(Object.entries(C.ocas).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>({n:k,x:o.v,lab:o.n+' ped.',v:brl(o.v)})))||'<p class="empty">Marque a ocasião nos pedidos.</p>'}</section>
@@ -373,15 +401,16 @@ function vProdutos(C){
  const P=Object.values(C.prod).sort((a,b)=>(a.categoria||'').localeCompare(b.categoria||'')||a.nome.localeCompare(b.nome));
  return`<section><h2>Doces e preços</h2><p class="sub">Preço de venda e custo por unidade. A margem e as sugestões usam esses valores.</p>
  <div class="tools"><button class="btn red" id="novoProd">+ Doce</button><a class="btn ghost" href="#precos">Calcular preços</a></div>
- ${P.map(p=>`<div class="item cli" data-prod="${esc(p.id)}"><div class="tx"><b>${esc(p.nome)}</b><small>${esc(p.categoria||'Sem categoria')}${(p.sabores||[]).length?' · '+esc(p.sabores.join(', ')):''} · custo ${+p.custo_un>0?brl(p.custo_un):'não informado'}${p.ativo===false?' · fora do cardápio':''}</small></div>${p.mg!==null&&+p.custo_un>0?`<span class="tag ${p.mg<.45?'r':'g'}">margem ${pct(p.mg)}</span>`:''}<span class="money">${brl(p.preco)}</span></div>`).join('')||'<p class="empty">Cadastre seus doces.</p>'}</section>`
+ ${P.map(p=>`<div class="item cli" data-prod="${esc(p.id)}"><div class="tx"><b>${esc(p.nome)}</b><small>${esc(p.categoria||'Sem categoria')}${(p.sabores||[]).length?' · '+esc(p.sabores.join(', ')):''} · custo ${+p.custo_un>0?brl(p.custo_un):'não informado'}${p.ativo===false?' · fora do cardápio':''}</small></div>${p.mg!==null&&+p.custo_un>0?`<span class="tag ${p.mg<.45?'r':'g'}">margem ${pct(p.mg)}</span>`:''}<span class="money">${p.preco_ni&&!(+p.preco>0)?'<span class="tag">sem preço</span>':brl(p.preco)}</span></div>`).join('')||'<p class="empty">Cadastre seus doces.</p>'}</section>`
 }
 
 /* ---------- segmentos ---------- */
 const SEG=[
  {k:'Recorrente',crit:'2 ou mais pedidos e comprou nos últimos 45 dias.',acao:'Avise primeiro dos lançamentos e peça indicação de amigas. São quem mais compra.'},
- {k:'Quente',crit:'1 pedido nos últimos 45 dias, ou cadastro de até 30 dias sem pedido (perguntou e não fechou).',acao:'Mensagem pós-venda em até 7 dias e oferta da 2ª compra. Quem só perguntou: mande o cardápio de novo.'},
+ {k:'Quente',crit:'1 pedido nos últimos 45 dias.',acao:'Mensagem pós-venda em até 7 dias e oferta da 2ª compra.'},
  {k:'Esfriando',crit:'Último pedido entre 46 e 90 dias atrás.',acao:'Mande o doce favorito dela com uma novidade. É a última chance fácil de trazer de volta.'},
- {k:'Frio',crit:'Mais de 90 dias sem comprar, ou cadastro antigo sem nenhum pedido.',acao:'Uma oferta de volta. Sem resposta, use a lista só como público de anúncio.'}];
+ {k:'Frio',crit:'Comprou, mas faz mais de 90 dias.',acao:'Uma oferta de volta. Sem resposta, use a lista só como público de anúncio.'},
+ {k:'Interessada',crit:'Conversou ou pediu preço, mas nunca comprou.',acao:'Mande o cardápio com preço e uma condição de 1ª compra. Quem pediu algo que não tinha no dia: avise quando tiver.'}];
 
 /* ---------- seleção múltipla de sabores ---------- */
 const todosSab=()=>{const s=new Set(SAB);for(const p of Object.values(S.produtos))for(const x of p.sabores||[])s.add(x);for(const p of Object.values(S.posts))for(const x of p.sabores||[])s.add(x);for(const r of Object.values(S.pesquisas)){for(const x of[...(r.ama||[]),...(r.provar||[])])s.add(x);for(const o of r.opcoes||[])o.s&&s.add(o.s)}return[...s]};
@@ -680,7 +709,7 @@ function formPedido(p,cliId){
  if(!novo)$('#delP').onclick=async e=>{if(e.target.dataset.ok){if(await apagar('pedidos',p.id)){dlg.close();toast('Pedido excluído')}}else{e.target.dataset.ok=1;e.target.textContent='Toque de novo para excluir'}};
  if(!p.lembrar)lem();ckCli();total();
  f.onsubmit=async e=>{e.preventDefault();
-  const itens=[...f.querySelectorAll('.it')].map(r=>{const id=r.querySelector('.ip').value,pr=S.produtos[id],orig=p.itens.find(i=>i.p===id);return{p:id,q:+r.querySelector('.iq').value||1,v:orig?.v||+pr?.preco||0}}).filter(i=>i.p);
+  const itens=[...f.querySelectorAll('.it')].map(r=>{const id=r.querySelector('.ip').value,pr=S.produtos[id],orig=p.itens.find(i=>i.p===id);return{p:id,q:+r.querySelector('.iq').value||1,v:orig?.v||+pr?.preco||0}}).filter(i=>i.p).concat((p.itens||[]).filter(i=>!i.p&&i.n));
   if(!itens.length){toast('Escolha pelo menos um doce');return}
   let cli='';const n=$('#pc').value.trim();
   if(n){const ex=clis.find(c=>c.nome.toLowerCase()===n.toLowerCase());if(ex)cli=ex.id;else{const c={id:uid(),nome:n,whats:$('#pw').value.trim(),bairro:'',aniver:'',origem:$('#pcan').value,criado:iso(hoje())};if(!await salvar('clientes',c))return;cli=c.id}}
@@ -695,25 +724,27 @@ function formCliente(c){
  <label for="cn">Nome</label><input id="cn" required value="${esc(c.nome)}">
  <div class="f2"><div><label for="cw">WhatsApp</label><input id="cw" inputmode="tel" value="${esc(c.whats)}" placeholder="(42) 9…"></div>
  <div><label for="cb">Bairro</label><input id="cb" value="${esc(c.bairro)}"></div></div>
+ <label for="ci">Instagram</label><input id="ci" value="${esc(c.insta?'@'+c.insta:'')}" placeholder="@usuario" autocapitalize="off">
  <div class="f2"><div><label for="ca">Aniversário</label><input id="ca" type="date" value="${esc(c.aniver)}"></div>
  <div><label for="co">Como conheceu</label><select id="co">${CANAIS.map(x=>`<option ${x===c.origem?'selected':''}>${x}</option>`).join('')}</select></div></div>
  <label for="cob">Preferências</label><input id="cob" value="${esc(c.obs||'')}" placeholder="Ex.: ama morango, não come coco">
  <div class="acts">${novo?'':'<button type="button" class="btn ghost" id="delC">Excluir</button>'}<span class="grow"></span><button class="btn red">Salvar</button></div></form>`);
  if(!novo)$('#delC').onclick=async e=>{if(e.target.dataset.ok){if(await apagar('clientes',c.id)){dlg.close();toast('Cliente excluída')}}else{e.target.dataset.ok=1;e.target.textContent='Toque de novo para excluir'}};
- $('#fc').onsubmit=async e=>{e.preventDefault();const o={...c,nome:$('#cn').value.trim(),whats:$('#cw').value.trim(),bairro:$('#cb').value.trim(),aniver:$('#ca').value,origem:$('#co').value,obs:$('#cob').value.trim()};if(!o.nome)return;if(await salvar('clientes',o)){dlg.close();toast('Cliente salva')}}
+ $('#fc').onsubmit=async e=>{e.preventDefault();const o={...c,nome:$('#cn').value.trim(),whats:$('#cw').value.trim(),bairro:$('#cb').value.trim(),insta:$('#ci').value.trim().replace(/^@/,''),aniver:$('#ca').value,origem:$('#co').value,obs:$('#cob').value.trim()};if(!o.nome)return;if(await salvar('clientes',o)){dlg.close();toast('Cliente salva')}}
 }
 
 function verCliente(id){
  const c=C.cli[id];if(!c)return;
- const z=zap(c.whats,`Oi ${first(c.nome)}! Aqui é a Yneska, da Y.A Confeitaria.`);
+ const ct=contato(c,`Oi ${first(c.nome)}! Aqui é a Yneska, da Y.A Confeitaria.`).replace(' sm"','"');
  const fav={};for(const p of c.peds)for(const i of p.itens||[])fav[i.p]=(fav[i.p]||0)+(+i.q||0)*(+i.v||0);
  const favN=Object.entries(fav).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>S.produtos[e[0]]?.nome).filter(Boolean).join(' e ');
  abrir(c.nome,`<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
- <div class="kpi"><span>Gastou</span><b style="font-size:20px">${brl(c.gasto)}</b></div><div class="kpi"><span>Pedidos</span><b style="font-size:20px">${c.n}</b></div><div class="kpi"><span>Último</span><b style="font-size:20px">${c.ult?fmtD(c.ult):'—'}</b></div></div>
- <p style="margin:0 0 6px">${tagSt(c.status)} ${c.whats?esc(c.whats):'sem WhatsApp'}${c.bairro?' · '+esc(c.bairro):''}${c.aniver?' · aniversário '+fmtD(c.aniver).slice(0,5):''}</p>
+ <div class="kpi"><span>Gastou</span><b style="font-size:20px">${c.n||c.gasto?brl(c.gasto):'—'}</b></div><div class="kpi"><span>Pedidos</span><b style="font-size:20px">${c.n}</b></div><div class="kpi"><span>Último</span><b style="font-size:20px">${c.ult?fmtD(c.ult):'—'}</b></div></div>
+ <p style="margin:0 0 6px">${tagSt(c.status)} ${c.whats?esc(c.whats):'sem WhatsApp'}${c.insta?' · @'+esc(c.insta):''}${c.bairro?' · '+esc(c.bairro):''}${c.aniver?' · aniversário '+fmtD(c.aniver).slice(0,5):''}</p>
  ${favN?`<p style="margin:0 0 6px">Favoritos: <b>${esc(favN)}</b></p>`:''}${c.obs?`<p style="margin:0 0 6px">${esc(c.obs)}</p>`:''}
- <div class="acts">${z?`<a class="btn leaf" href="${esc(z)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn red" id="cPed">+ Pedido</button><button class="btn ghost" id="cEd">Editar</button></div>
- <h2 style="margin-top:18px">Histórico</h2><div class="hist">${c.peds.map(p=>`<div class="item cli" data-ped="${esc(p.id)}"><div class="tx"><b>${fmtD(p.data)} · ${esc(p.ocasiao&&p.ocasiao!=='Sem ocasião'?p.ocasiao:p.canal)}</b><small>${esc(nomeItens(p))}${p.lembrar&&!p.feito?' · lembrar em '+fmtD(p.lembrar):''}</small></div><span class="money">${brl(p.total)}</span></div>`).join('')||'<p class="empty">Nenhum pedido ainda.</p>'}</div>`);
+ <div class="acts">${ct.includes('<a')?ct:''}<button class="btn red" id="cPed">+ Pedido</button><button class="btn ghost" id="cEd">Editar</button></div>
+ <h2 style="margin-top:18px">Histórico</h2><div class="hist">${c.peds.map(p=>`<div class="item cli" data-ped="${esc(p.id)}"><div class="tx"><b>${fmtD(p.data)} · ${esc(p.ocasiao&&p.ocasiao!=='Sem ocasião'?p.ocasiao:p.canal)}</b><small>${esc(nomeItens(p))}${p.lembrar&&!p.feito?' · lembrar em '+fmtD(p.lembrar):''}</small></div><span class="money">${val(p)}</span></div>`).join('')||'<p class="empty">Nenhum pedido ainda.</p>'}</div>
+ ${(c.orcamentos||[]).length?`<h2 style="margin-top:18px">Orçamentos que não fecharam</h2><div class="hist">${[...c.orcamentos].sort((a,b)=>a.data<b.data?1:-1).map(o=>`<div class="item"><div class="tx"><b>${fmtD(o.data)} · ${esc(o.pediu||'orçamento')}</b><small>${[o.valor&&'valor passado: '+o.valor,o.motivo,o.parou&&'parou: '+o.parou].filter(Boolean).map(esc).join(' · ')||'sem detalhes'}</small></div></div>`).join('')}</div>`:''}`);
  $('#cPed').onclick=()=>formPedido(null,id);$('#cEd').onclick=()=>formCliente(S.clientes[id]);
 }
 
@@ -743,19 +774,33 @@ function abrirMais(){abrir('Mais',`<div class="mais">
  <a href="#" data-x id="comoInst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>Pôr na tela do celular<small>Abrir como app, com um toque</small></span></a>
  <a href="#" data-x id="sairM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></svg><span>Sair<small>Desconectar este aparelho</small></span></a></div>`)}
 const comoInst=()=>abrir('Pôr na tela do celular',`<p style="margin-top:0"><b>iPhone (Safari):</b> toque em Compartilhar <span aria-hidden="true">⬆️</span> e depois em <b>Adicionar à Tela de Início</b>.</p><p><b>Android (Chrome):</b> toque nos três pontinhos <span aria-hidden="true">⋮</span> e depois em <b>Adicionar à tela inicial</b>.</p><p class="sub">Faça isso no navegador em que você entrou no painel. Depois é só tocar no ícone, como um aplicativo.</p>`);
+/* ---------- importar ---------- */
+$('#impBtn').onclick=()=>{if(got.size<NC){toast('Aguarde os dados carregarem');return}$('#impFile').value='';$('#impFile').click()};
+$('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let J;try{J=JSON.parse(await f.text())}catch(_){toast('Arquivo inválido');return}
+ const cols=J&&J.colecoes;if(!cols||typeof cols!=='object'){toast('Esse arquivo não é de importação do painel');return}
+ const ok=Object.keys(cols).filter(c=>c in S);const tot=ok.reduce((s,c)=>s+Object.keys(cols[c]).length,0);
+ const novos=ok.reduce((s,c)=>s+Object.keys(cols[c]).filter(id=>!S[c][id]).length,0);
+ const NOM={produtos:'doces',clientes:'clientes',pedidos:'pedidos',posts:'posts',pesquisas:'pesquisas',insumos:'insumos',config:'ajustes'};
+ abrir('Importar dados',`<p style="margin-top:0">${esc(J.origem||f.name)}</p><ul class="ul">${ok.map(c=>`<li>${Object.keys(cols[c]).length} ${NOM[c]||c}</li>`).join('')}</ul>
+ <p class="sub" style="margin-top:10px">${novos} novos e ${tot-novos} que já existem e serão atualizados. Nada é apagado.</p>
+ <div class="acts"><span class="grow"></span><button class="btn red" id="impGo">Importar ${tot} registros</button></div><p class="sub" id="impSt" role="status"></p>`);
+ $('#impGo').onclick=async()=>{const b=$('#impGo');b.disabled=true;let n=0,err=0;const L=[];for(const c of ok)for(const[id,o]of Object.entries(cols[c]))L.push([c,{...o,id}]);
+  for(let i=0;i<L.length;i+=25){await Promise.all(L.slice(i,i+25).map(([c,o])=>db.doc(c+'/'+o.id).set(o).then(()=>n++,()=>err++)));$('#impSt').textContent=`Gravando… ${Math.min(i+25,L.length)} de ${L.length}`}
+  $('#impSt').textContent=err?`${n} gravados, ${err} com erro. Tente de novo.`:`Pronto: ${n} registros importados.`;b.textContent='Concluído';if(!err)setTimeout(()=>{dlg.close();toast('Dados importados')},1200)}};
 /* ---------- eventos ---------- */
 $('#novoPed').onclick=$('#tbPed').onclick=()=>{if(got.size<NC){toast('Aguarde os dados carregarem');return}formPedido()};
 $('#tbMais').onclick=abrirMais;
 {const h=new Date().getHours();$('h1 small').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', Yneska · '+SEM[new Date().getDay()]+', '+pad(new Date().getDate())+'/'+pad(new Date().getMonth()+1)}
 document.addEventListener('click',async e=>{
  const t=e.target;
+ const am=t.closest('a[data-msg]');if(am){try{navigator.clipboard.writeText(am.dataset.msg);toast('Mensagem copiada. Cole na conversa do Instagram')}catch(_){}return}
  if(t.closest('a.btn'))return;
  if(t.closest('#comoInst')){e.preventDefault();setTimeout(comoInst,0);return}
  if(t.closest('#sairM')){e.preventDefault();window.sairPainel&&window.sairPainel();return}
  const fe=t.closest('[data-feito]');if(fe){const p=S.pedidos[fe.dataset.feito];if(p&&await salvar('pedidos',{...p,feito:true}))toast('Marcado como feito');return}
  const ms=t.closest('.ms .chip');if(ms){ms.classList.toggle('on');ms.setAttribute('aria-pressed',ms.classList.contains('on'));return}
  const ch=t.closest('[data-f]');if(ch){filtro=ch.dataset.f;if(cur()!=='clientes')location.hash='clientes';else{render();$('#lista')?.scrollIntoView({block:'start'})}return}
- const cp=t.closest('[data-copia]');if(cp){const g=C.clis.filter(c=>c.status===cp.dataset.copia);const txt=g.map(c=>c.nome+(c.whats?' - '+c.whats:'')).join('\n');try{await navigator.clipboard.writeText(txt);toast(g.length+' contatos copiados')}catch(_){toast('Não consegui copiar')}return}
+ const cp=t.closest('[data-copia]');if(cp){const g=C.clis.filter(c=>c.status===cp.dataset.copia);const txt=g.map(c=>c.nome+(c.whats?' - '+c.whats:'')+(c.insta?' - @'+c.insta:'')).join('\n');try{await navigator.clipboard.writeText(txt);toast(g.length+' contatos copiados')}catch(_){toast('Não consegui copiar')}return}
  if(t.id==='novoPost'){formPost();return}
  if(t.id==='novaPesq'){formPesq();return}
  const po=t.closest('[data-post]');if(po){formPost(S.posts[po.dataset.post]);return}

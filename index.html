@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#d62842">
+<meta name="theme-color" content="#1f2a44">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,9 +12,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Painel da confeitaria</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fffaf9,#1c1211);--ink:light-dark(#3a1d17,#f6e8e4);--mute:light-dark(#8a6a62,#bfa49d);--card:light-dark(#fff,#2a1a18);--line:light-dark(#f0dcd7,#412b27);--red:light-dark(#d62842,#ff5d73);--redd:light-dark(#a8162d,#ff8494);--soft:light-dark(#fde8ea,#3b1f23);--leaf:light-dark(#2e8b57,#62cf8f);--leafs:light-dark(#e3f4ea,#1d3326);--choc:light-dark(#6b3a2a,#d9a48f);--chocs:light-dark(#f5ebe6,#33221d);--cold:light-dark(#e4edf5,#1e2a36);--coldi:light-dark(#2f5b82,#9cc3e6);--warm:light-dark(#fff0dc,#3a2a14);--warmi:light-dark(#9a5a00,#f2b866)}
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f1,#131a2a);--ink:light-dark(#1f2a44,#eef0f6);--mute:light-dark(#7d6a62,#a9b0c2);--card:light-dark(#fff,#1c2439);--line:light-dark(#efe4db,#2c3652);--red:light-dark(#cf3f4a,#ff7a83);--redd:light-dark(#b23441,#ff9aa1);--soft:light-dark(#fbe7e8,#3a2333);--leaf:light-dark(#237a4b,#62cf8f);--leafs:light-dark(#e5f2ea,#1b3328);--choc:light-dark(#1f2a44,#c9d3ea);--chocs:light-dark(#f3eee9,#262f47);--cold:light-dark(#e6ecf6,#1e2a40);--coldi:light-dark(#2d4470,#9cc3e6);--warm:light-dark(#f6eee2,#3a2d18);--warmi:light-dark(#8a5a20,#f2b866);--navy:#1f2a44;--coral:#e0525c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -140,28 +140,78 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
 @media(max-width:700px){#sair{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.bars .row{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.f2{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== visual novo (marca Yneska) ===== */
+body{font-family:Manrope,system-ui,sans-serif}
+h1,h2,h3,.kpi b,.seg b.n,.tot,#login h2{font-family:Fraunces,Georgia,serif;font-weight:500;letter-spacing:-.01em}
+h2{font-size:22px}
+.money{font-weight:800}
+.top{display:flex;align-items:center;gap:14px;padding:4px 0 22px;flex-wrap:wrap}
+.top h1{flex:1;font-size:clamp(26px,3.4vw,36px);color:var(--ink)}
+.top h1 small{font-family:Manrope,sans-serif;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700;margin:0 0 4px;opacity:1;order:-1}
+.top h1{display:flex;flex-direction:column}
+.mlogo{display:none;border-radius:50%;background:#fff;border:1px solid var(--line)}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 6px 16px rgb(207 63 74/.22)}
+section,.kpi,.seg{border-radius:22px;box-shadow:0 1px 2px rgb(31 42 68/.04)}
+section{padding:20px}
+.kpi.hero{background:var(--navy);color:#fff;box-shadow:0 10px 30px rgb(31 42 68/.18)}
+.kpi.hero span{color:#c9b9ae;opacity:1}
+.bar{background:var(--chocs)}.bar i{background:var(--coral)}.bar i.c{background:#3a4a72}
+.chip.on{background:var(--navy);border-color:var(--navy)}
+.dh{background:var(--navy)}
+.dh h3{font-weight:500}
+dialog::backdrop{background:rgb(20 26 42/.5)}
+#toast{background:var(--navy);color:#fff}
+#login{background:radial-gradient(circle at 30% 20%,#2b3a5e,#1f2a44 60%)}
+#side{background:var(--navy);color:#fff}
+#side .brand{display:flex;align-items:center;gap:12px}
+#side .brand img{border-radius:50%;background:#fff;flex:none}
+#side .brand b{display:block;font-family:Fraunces,serif;font-weight:500;font-size:18px;line-height:1.15}
+#side .brand small{color:#c9b9ae;font-size:13px;font-weight:600}
+#nav{display:flex;flex-direction:column;gap:2px;padding:0;overflow:visible}
+#nav a{display:flex;align-items:center;gap:12px;color:#fff;opacity:.72;text-decoration:none;padding:11px 14px;border-radius:12px;font-weight:700;min-height:44px;font-size:15px}
+#nav a svg{width:20px;height:20px;flex:none}
+#nav a:hover{opacity:1;background:rgb(255 255 255/.06)}
+#nav a.on{opacity:1;background:rgb(255 255 255/.1);color:#fff;box-shadow:inset 3px 0 0 var(--coral)}
+#nav a.on svg{color:#f6a3a9}
+#sair{display:flex;align-items:center;gap:10px;background:transparent;color:#fff;opacity:.72;font-weight:700}
+#sair svg{width:18px;height:18px}#sair:hover{opacity:1}
+:focus-visible{outline-color:var(--coral)}
+@media(min-width:701px){
+ body{padding-left:250px}
+ #side{position:fixed;left:0;top:0;bottom:0;width:250px;padding:26px 16px 20px;display:flex;flex-direction:column;gap:28px;overflow-y:auto;z-index:5}
+ #sair{margin-top:auto}
+ main.wrap{max-width:1180px;padding:30px 36px 60px}
+}
+@media(max-width:700px){
+ #side{display:none}
+ .top{padding:calc(6px + env(safe-area-inset-top)) 0 16px;flex-wrap:nowrap}
+ .mlogo{display:block;flex:none}
+ .top h1{font-size:26px}
+ .tabbar .on,.tabbar .tbmain{color:var(--red)}
+ .tabbar .tbmain span.c{background:var(--coral);box-shadow:0 6px 16px rgb(224 82 92/.4);border-color:var(--bg)}
+ .kpi.hero b{font-size:34px}
+ .tabbar a.on{background:none}
+ .kpis .kpi:nth-child(4):last-child{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
-<header>
- <div class="wrap">
-  <div class="top">
-   <h1>Y.A Confeitaria<small>Clientes, pedidos e inteligência de vendas</small></h1>
-   <button class="btn sm" id="sair" type="button">Sair</button>
-   <button class="btn main" id="novoPed">+ Pedido</button>
-  </div>
-  <nav id="nav">
-   <a href="#hoje" data-v="hoje">Hoje</a>
-   <a href="#clientes" data-v="clientes">Clientes</a>
-   <a href="#sabores" data-v="sabores">Mapa de sabores</a>
-   <a href="#conteudo" data-v="conteudo">Posts e pesquisas</a>
-   <a href="#inteligencia" data-v="inteligencia">Inteligência</a>
-   <a href="#produtos" data-v="produtos">Doces e preços</a>
-   <a href="#precos" data-v="precos">Precificação</a>
-  </nav>
- </div>
+<header id="side">
+ <div class="brand"><img src="logo-selo.png" alt="" width="52" height="52"><div><b>Yneska Ademilly</b><small>Confeitaria artesanal</small></div></div>
+ <nav id="nav" aria-label="Seções">
+  <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoje</a>
+  <a href="#clientes" data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/></svg>Clientes</a>
+  <a href="#sabores" data-v="sabores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Mapa de sabores</a>
+  <a href="#conteudo" data-v="conteudo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"/></svg>Posts e pesquisas</a>
+  <a href="#inteligencia" data-v="inteligencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Números</a>
+  <a href="#produtos" data-v="produtos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg>Doces e preços</a>
+  <a href="#precos" data-v="precos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>Precificação</a>
+ </nav>
+ <button class="btn sm" id="sair" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></svg>Sair</button>
 </header>
 <main class="wrap">
+ <div class="top"><img class="mlogo" src="logo-selo.png" alt="" width="44" height="44"><h1><span id="saud">Olá, Yneska</span><small></small></h1><button class="btn red" id="novoPed">+ Novo pedido</button></div>
  <div id="status" class="note"><span>Carregando dados…</span></div>
  <div id="view"></div>
  <p style="text-align:center;margin-top:28px"><button type="button" class="linkbtn" id="impBtn">Importar dados (arquivo .json)</button><input type="file" id="impFile" accept=".json,application/json" hidden></p>
@@ -174,7 +224,7 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
  <button type="button" id="tbMais" data-v="mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mais</button>
 </nav>
 <div id="login" hidden><form id="flogin">
- <h2>Y.A Confeitaria</h2><p class="sub" style="margin:4px 0 8px">Entre para abrir o painel.</p>
+ <img src="logo-selo.png" alt="Yneska Ademilly Confeitaria Artesanal" width="88" height="88" style="display:block;margin:0 auto 8px;border-radius:50%"><h2 style="text-align:center">Painel da confeitaria</h2><p class="sub" style="margin:4px 0 8px;text-align:center">Entre para abrir o painel.</p>
  <label for="le">E-mail</label><input id="le" type="email" autocomplete="username" required>
  <label for="ls">Senha</label><input id="ls" type="password" autocomplete="current-password" required>
  <button class="btn red" id="lb">Entrar</button>
@@ -790,7 +840,7 @@ $('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let J;tr
 /* ---------- eventos ---------- */
 $('#novoPed').onclick=$('#tbPed').onclick=()=>{if(got.size<NC){toast('Aguarde os dados carregarem');return}formPedido()};
 $('#tbMais').onclick=abrirMais;
-{const h=new Date().getHours();$('h1 small').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', Yneska · '+SEM[new Date().getDay()]+', '+pad(new Date().getDate())+'/'+pad(new Date().getMonth()+1)}
+{const h=new Date().getHours();$('#saud').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', Yneska';$('h1 small').textContent=SEM[new Date().getDay()]+', '+pad(new Date().getDate())+'/'+pad(new Date().getMonth()+1)}
 document.addEventListener('click',async e=>{
  const t=e.target;
  const am=t.closest('a[data-msg]');if(am){try{navigator.clipboard.writeText(am.dataset.msg);toast('Mensagem copiada. Cole na conversa do Instagram')}catch(_){}return}

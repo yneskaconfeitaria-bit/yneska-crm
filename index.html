@@ -212,7 +212,7 @@ dialog::backdrop{background:rgb(20 26 42/.5)}
 .d.cheio,.leg i.cheio{background:var(--soft)}.d.cheio .meter i{background:var(--red)}.d.cheio .cnt{color:var(--redd)}
 .d.fech,.leg i.fech{background:repeating-linear-gradient(135deg,var(--chocs) 0 6px,var(--card) 6px 12px)}
 .leg i.livre{background:var(--card)}
-.d.out{opacity:.4}.d.past{opacity:.6}.d.hj{outline:2px solid var(--navy);outline-offset:-2px;opacity:1}
+.d.out{opacity:.4}.d.past{opacity:.6}.d.hj{outline:2px solid var(--choc);outline-offset:-2px;opacity:1}
 .agd>b{display:block;margin-top:12px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .sub2{margin-bottom:16px}
 .wks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
@@ -221,9 +221,12 @@ dialog::backdrop{background:rgb(20 26 42/.5)}
 .wk.best{border-color:var(--coral);box-shadow:0 6px 18px rgb(224 82 92/.18)}
 .vb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:220px;align-items:end}
 .vb .c{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
-.vb i{display:block;width:100%;border-radius:10px 10px 4px 4px;background:rgb(224 82 92/.35)}.vb .best i{background:var(--navy)}
+.vb i{display:block;width:100%;border-radius:10px 10px 4px 4px;background:rgb(224 82 92/.35)}.vb .best i{background:var(--choc)}
 .vb .vv{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}.vb .dl{font-weight:800;font-size:14px}.vb small{font-size:12px;color:var(--mute)}
 @media(max-width:700px){.wks{grid-template-columns:repeat(2,minmax(0,1fr))}.wk:last-child{grid-column:1/-1}.vb{gap:4px;height:180px}.vb .vv{font-size:10px;writing-mode:vertical-rl;transform:rotate(180deg)}}
+.sxp .r{display:grid;grid-template-columns:4.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;padding:4px 0;font-size:14px}
+.sxp .r>div{display:flex;flex-direction:column;gap:3px}.sxp i{display:block;height:9px;border-radius:9px;min-width:3px}.sxp i.s{background:var(--choc)}.sxp i.p{background:var(--coral)}
+.sxp .v{text-align:right;white-space:nowrap}.sxp .v small{display:block;color:var(--mute);font-size:12px}
 /* fidelidade */
 .selos{display:inline-flex;gap:4px;flex-wrap:wrap}
 .selos i{width:18px;height:18px;border-radius:50%;border:2px dashed var(--line);flex:none}
@@ -713,6 +716,40 @@ function vSabores(C){
 }
 
 /* ---------- conteúdo ---------- */
+const PROMPT_ST=`Gere um arquivo Excel (.xlsx) com uma linha para cada story publicado nos últimos 90 dias:
+Data | Hora | Dia da semana | Foto ou vídeo | Texto ou legenda | Produto | Preço apareceu (sim ou não) | Tinha enquete, caixinha ou link | Visualizações | Contas alcançadas | Respostas | Compartilhamentos | Toques para avançar | Saídas | Visitas ao perfil | Pedidos gerados
+
+Use só dados reais. Escreva "não informado" quando faltar. Não inclua nomes de clientes. Em uma segunda aba, liste os 20 stories com mais respostas e, em uma terceira, a média por horário e por dia da semana. Antes de começar, diga quais dessas estatísticas você consegue acessar.`;
+function vStories(C){const T=S.config.stories;
+ const stP=C.peds.filter(p=>p.story),ml=k=>MESES[+k.slice(5)-1]+'/'+k.slice(2,4);
+ const M={};for(const r of T?.meses||[])M[r[0]]={st:+r[1]||0};
+ for(const p of Object.values(S.posts))if(p.tipo==='Story'&&(!T||p.data>(T.importado||''))){const k=p.data.slice(0,7);M[k]=M[k]||{st:0};M[k].st++}
+ for(const p of C.peds){const k=p.data.slice(0,7);if(!M[k])continue;M[k].ped=(M[k].ped||0)+1;if(p.story)M[k].ps=(M[k].ps||0)+1}
+ const ks=Object.keys(M).sort().slice(-12);if(!T&&!stP.length)return'';
+ const mxS=Math.max(1,...ks.map(k=>M[k].st)),mxP=Math.max(1,...ks.map(k=>M[k].ped||0));
+ const totSt=ks.reduce((a,k)=>a+M[k].st,0);
+ const kS=ks.reduce((a,k)=>M[k].st>M[a].st?k:a,ks[0]),kP=ks.reduce((a,k)=>(M[k].ped||0)>(M[a].ped||0)?k:a,ks[0]);
+ const ins=[];
+ if(kS&&kP&&kS!==kP)ins.push(`Quantidade sozinha não vende mais: <b>${ml(kS)}</b> teve ${M[kS].st} stories e ${M[kS].ped||0} pedidos; <b>${ml(kP)}</b> teve ${M[kP].st} stories e ${M[kP].ped||0} pedidos. Vale ver o que foi postado em ${ml(kP)} e repetir.`);
+ if(T?.nf_story)ins.push(`<b>${T.nf_story} pessoas</b> responderam a um story perguntando de um doce e não fecharam${T.nf_parou?.Yneska?` (em ${T.nf_parou.Yneska} a última mensagem foi sua)`:''}. Ponha no story de venda o nome do doce, o preço, se é pronta entrega e "responda QUERO".`);
+ if(T&&T.toques_link===0&&T.visitas_perfil)ins.push(`${T.visitas_perfil} visitas ao perfil e <b>nenhum toque no link da bio</b> (${esc(T.periodo_conta)}). Deixe destaques fixos de preços e de entrega e ponha o link do cardápio na bio.`);
+ if(T?.seg_saldo<0)ins.push(`Os seguidores caíram de ${T.seg_ini} para ${T.seg_fim} (${T.seg_saldo}) no mesmo período. Story só alcança quem já segue: reels de produto trazem gente nova.`);
+ const L=T?.lista||[];let porStory='';
+ if(L.length){const n=x=>+String(x??'').replace(',','.')||0;const top=[...L].sort((a,b)=>n(b.respostas)-n(a.respostas)).slice(0,10);
+  const H={};for(const r of L){const h=String(r.hora||'').slice(0,2);if(!h)continue;H[h]=H[h]||{n:0,v:0,r:0};H[h].n++;H[h].v+=n(r.visualizacoes);H[h].r+=n(r.respostas)}
+  porStory=`<div class="grid2" style="margin-top:12px"><div><h3 class="fh">Stories com mais respostas</h3>${top.map(r=>`<div class="item"><div class="tx"><b>${fmtD(r.data)} ${esc(r.hora||'')} · ${esc(r.produto||r.texto||'story')}</b><small>${n(r.visualizacoes)} visualizações · ${n(r.respostas)} respostas${r.preco==='sim'?' · com preço':''}</small></div></div>`).join('')}</div>
+  <div><h3 class="fh">Visualizações médias por horário</h3>${barras(Object.entries(H).sort().map(([h,o])=>({n:h+'h',x:o.v/o.n,lab:o.n+' st.',v:Math.round(o.v/o.n)+'<small>'+(o.r/o.n).toFixed(1).replace('.',',')+' resp.</small>'})),'c')}</div></div>`}
+ else porStory=`<div class="fidc" style="align-items:flex-start"><div><b>Falta o detalhe de cada story</b><small>Visualizações, respostas e horário de cada story não vieram na análise. Copie o pedido, cole no Muse (a IA da Meta) e mande a planilha que ele gerar para o Claude, que prepara o arquivo para o botão "Importar dados".</small></div><button class="btn ghost sm" id="cpPromptSt">Copiar pedido para o Muse</button></div>`;
+ return`<section><h2>Stories</h2><p class="sub">${T?`Análise do Instagram de ${fmtD(T.importado)}. `:''}Pedidos com o selo "veio de story" contam aqui; marque no pedido quando for o caso.</p>
+ <div class="kpis"><div class="kpi hero"><span>Stories em 12 meses</span><b>${totSt.toLocaleString('pt-BR')}</b><span>contra ${Object.keys(S.posts).length} posts no feed</span></div>
+ ${T?.views_pct?`<div class="kpi"><span>Visualizações que vêm de stories</span><b>${String(T.views_pct).replace('.',',')}%</b><span>${esc(T.periodo_conta)}</span></div>`:''}
+ <div class="kpi"><span>Pedidos com doce de story</span><b>${stP.length}</b><span>${C.peds.length?pct(stP.length/C.peds.length)+' dos pedidos · mínimo comprovado':''}</span></div>
+ ${T?.nf_story?`<div class="kpi"><span>Perguntaram do story e não fecharam</span><b>${T.nf_story}</b><span>${esc(Object.entries(T.nf_pede||{}).filter(e=>e[1]&&!e[0].startsWith('não')).map(e=>e[1]+' '+e[0].split(/[ ,]/)[0]).join(' · '))}</span></div>`:''}</div>
+ <h3 class="fh">Stories × pedidos por mês</h3><div class="sxp">${ks.map(k=>`<div class="r"><span>${ml(k)}</span><div><i class="s" style="width:${M[k].st/mxS*100}%"></i><i class="p" style="width:${(M[k].ped||0)/mxP*100}%"></i></div><span class="v"><b>${M[k].st}</b> stories<small>${M[k].ped||0} pedidos${M[k].ps?' · '+M[k].ps+' de story':''}</small></span></div>`).join('')}</div>
+ <div class="leg" style="margin-top:6px"><span><i style="background:var(--choc)"></i>stories</span><span><i style="background:var(--coral)"></i>pedidos</span></div>
+ ${ins.length?`<h3 class="fh">O que os números mostram</h3>${ins.map(x=>`<div class="ins"><p>${x}</p></div>`).join('')}`:''}
+ ${T?.nf_pede?`<h3 class="fh">O que perguntaram no story e não fechou</h3>${barras(Object.entries(T.nf_pede).filter(e=>e[1]).map(([k,v])=>({n:k,x:v,lab:v,v:pct(v/(T.nf_story||1))})))}`:''}
+ ${porStory}</section>`}
 function vConteudo(C){
  const P=Object.values(S.posts).sort((a,b)=>a.data<b.data?1:-1),Q=Object.values(S.pesquisas).sort((a,b)=>a.data<b.data?1:-1);
  const int=p=>(+p.curtidas||0)+(+p.respostas||0);
@@ -730,6 +767,7 @@ function vConteudo(C){
  <div class="kpi"><span>Formato que mais engaja</span><b style="font-size:24px">${esc(tipos[0]?.n||'—')}</b><span>${tipos[0]?Math.round(tipos[0].x)+' interações por post':''}</span></div>
  <div class="kpi"><span>Pesquisas</span><b>${Q.length}</b><span>respostas e enquetes</span></div></div>
  <div class="tools"><button class="btn red" id="novoPost">+ Registrar post ou story</button><button class="btn ghost" id="novaPesq">+ Pesquisa de sabores</button></div>
+ ${vStories(C)}
  <div class="grid2">
  <section><h2>Interações por formato</h2><p class="sub">Média de curtidas + respostas por post.</p>${barras(tipos,'c')||'<p class="empty">Registre posts.</p>'}</section>
  <section><h2>Melhor dia para postar</h2><p class="sub">Média de interações por dia da semana.</p>${barras(sem.map((o,i)=>({n:SEM[i],x:o.n?o.i/o.n:0,v:o.n?Math.round(o.i/o.n)+'':'—'})),'l')}</section>
@@ -900,6 +938,7 @@ function formPedido(p,cliId,para){
  <label>Itens</label><div id="its">${p.itens.map(linha).join('')}</div>
  <button type="button" class="btn ghost sm" id="addIt">+ Outro doce</button>
  <label class="ck"><input type="checkbox" id="pe" ${p.entrega?'checked':''}> Entrega (+${brl(TAXA)})</label>
+ <label class="ck"><input type="checkbox" id="pst" ${p.story?'checked':''}> Veio de um story</label>
  <div class="f2"><div><label for="pdesc">Desconto (R$)</label><input id="pdesc" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(p.desconto||'')}"></div>
  <div><label for="pl">Lembrar de oferecer em</label><input id="pl" type="date" value="${esc(p.lembrar||'')}"></div></div>
  <label for="po">Observação</label><input id="po" value="${esc(p.obs||'')}" placeholder="Ex.: sem lactose, retirar às 15h">
@@ -921,7 +960,7 @@ function formPedido(p,cliId,para){
   if(!itens.length){toast('Escolha pelo menos um doce');return}
   let cli='';const n=$('#pc').value.trim();
   if(n){const ex=clis.find(c=>c.nome.toLowerCase()===n.toLowerCase());if(ex)cli=ex.id;else{const c={id:uid(),nome:n,whats:$('#pw').value.trim(),bairro:'',aniver:'',origem:$('#pcan').value,criado:iso(hoje())};if(!await salvar('clientes',c))return;cli=c.id}}
-  const o={id:p.id,cliente:cli,data:$('#pd').value||iso(hoje()),canal:$('#pcan').value,ocasiao:$('#poc').value,itens,entrega:$('#pe').checked,desconto:+$('#pdesc').value||0,total:total(),para:$('#ppa').value,hora:$('#pho').value,lembrar:cli?$('#pl').value:'',feito:p.feito&&p.lembrar===$('#pl').value?true:false,obs:$('#po').value.trim()};
+  const o={id:p.id,cliente:cli,data:$('#pd').value||iso(hoje()),canal:$('#pcan').value,ocasiao:$('#poc').value,itens,entrega:$('#pe').checked,desconto:+$('#pdesc').value||0,total:total(),story:$('#pst').checked,para:$('#ppa').value,hora:$('#pho').value,lembrar:cli?$('#pl').value:'',feito:p.feito&&p.lembrar===$('#pl').value?true:false,obs:$('#po').value.trim()};
   if(p.ex)o.ex=true;
   if(await salvar('pedidos',o)){dlg.close();const F=fidCfg();if(cli&&novo&&F.ativo&&!o.sem_valor&&o.total>=F.min&&o.data>=F.inicio){const cc={...S.clientes[cli],peds:[...Object.values(S.pedidos).filter(x=>x.cliente===cli&&x.id!==o.id),o]};const f=fidDe(cc);toast(f.pronto?first(cc.nome)+' completou o cartão fidelidade!':'Pedido salvo · selo '+f.saldo+' de '+f.N)}else toast('Pedido salvo')}}
 }
@@ -1019,6 +1058,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='novoProd'){formProduto();return}
  if(t.id==='limpa'){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='Toque de novo para apagar tudo que é exemplo';return}
   t.disabled=true;t.textContent='Apagando…';for(const c of Object.keys(S))for(const o of Object.values(S[c]))if(o.ex)await apagar(c,o.id);toast('Dados de exemplo apagados');return}
+ if(t.closest('#cpPromptSt')){try{await navigator.clipboard.writeText(PROMPT_ST);toast('Pedido copiado. Cole no Muse')}catch(_){abrir('Pedido para o Muse',`<textarea rows="12" readonly>${esc(PROMPT_ST)}</textarea>`)}return}
  const agt=t.closest('[data-agt]');if(agt){agTab=agt.dataset.agt;render();return}
  const dd=t.closest('[data-dia]');if(dd){verDia(dd.dataset.dia);return}
  const am2=t.closest('[data-agm]');if(am2){agMes=new Date(agMes.getFullYear(),agMes.getMonth()+ +am2.dataset.agm,1);render();return}

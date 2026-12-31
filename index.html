@@ -401,7 +401,7 @@ function vProdutos(C){
  const P=Object.values(C.prod).sort((a,b)=>(a.categoria||'').localeCompare(b.categoria||'')||a.nome.localeCompare(b.nome));
  return`<section><h2>Doces e preços</h2><p class="sub">Preço de venda e custo por unidade. A margem e as sugestões usam esses valores.</p>
  <div class="tools"><button class="btn red" id="novoProd">+ Doce</button><a class="btn ghost" href="#precos">Calcular preços</a></div>
- ${P.map(p=>`<div class="item cli" data-prod="${esc(p.id)}"><div class="tx"><b>${esc(p.nome)}</b><small>${esc(p.categoria||'Sem categoria')}${(p.sabores||[]).length?' · '+esc(p.sabores.join(', ')):''} · custo ${+p.custo_un>0?brl(p.custo_un):'não informado'}${p.ativo===false?' · fora do cardápio':''}</small></div>${p.mg!==null&&+p.custo_un>0?`<span class="tag ${p.mg<.45?'r':'g'}">margem ${pct(p.mg)}</span>`:''}<span class="money">${p.preco_ni&&!(+p.preco>0)?'<span class="tag">sem preço</span>':brl(p.preco)}</span></div>`).join('')||'<p class="empty">Cadastre seus doces.</p>'}</section>`
+ ${P.map(p=>`<div class="item cli" data-prod="${esc(p.id)}"><div class="tx"><b>${esc(p.nome)}</b><small>${esc(p.categoria||'Sem categoria')}${p.tamanho?' · '+esc(p.tamanho):''}${p.minimo?' · mínimo '+esc(p.minimo):''}${(p.sabores||[]).length?' · '+esc(p.sabores.join(', ')):''}${(p.opcoes||[]).length?' · '+p.opcoes.length+' sabores: '+esc(p.opcoes.slice(0,4).join(', '))+(p.opcoes.length>4?'…':''):''} · custo ${+p.custo_un>0?brl(p.custo_un):'não informado'}${p.ativo===false?' · fora do cardápio':''}</small></div>${p.mg!==null&&+p.custo_un>0?`<span class="tag ${p.mg<.45?'r':'g'}">margem ${pct(p.mg)}</span>`:''}<span class="money">${p.preco_ni&&!(+p.preco>0)?'<span class="tag">sem preço</span>':brl(p.preco)}</span></div>`).join('')||'<p class="empty">Cadastre seus doces.</p>'}</section>`
 }
 
 /* ---------- segmentos ---------- */
@@ -784,7 +784,7 @@ $('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let J;tr
  abrir('Importar dados',`<p style="margin-top:0">${esc(J.origem||f.name)}</p><ul class="ul">${ok.map(c=>`<li>${Object.keys(cols[c]).length} ${NOM[c]||c}</li>`).join('')}</ul>
  <p class="sub" style="margin-top:10px">${novos} novos e ${tot-novos} que já existem e serão atualizados. Nada é apagado.</p>
  <div class="acts"><span class="grow"></span><button class="btn red" id="impGo">Importar ${tot} registros</button></div><p class="sub" id="impSt" role="status"></p>`);
- $('#impGo').onclick=async()=>{const b=$('#impGo');b.disabled=true;let n=0,err=0;const L=[];for(const c of ok)for(const[id,o]of Object.entries(cols[c]))L.push([c,{...o,id}]);
+ $('#impGo').onclick=async()=>{const b=$('#impGo');b.disabled=true;let n=0,err=0;const L=[];for(const c of ok)for(const[id,o0]of Object.entries(cols[c])){const{_base,...o}=o0;const ex=S[c][id];if(!ex&&_base===undefined&&J.mesclar&&o0._so_atualiza)continue;const m=J.mesclar?{...(ex||_base||{}),...o}:{...o};delete m._so_atualiza;L.push([c,{...m,id}])}
   for(let i=0;i<L.length;i+=25){await Promise.all(L.slice(i,i+25).map(([c,o])=>db.doc(c+'/'+o.id).set(o).then(()=>n++,()=>err++)));$('#impSt').textContent=`Gravando… ${Math.min(i+25,L.length)} de ${L.length}`}
   $('#impSt').textContent=err?`${n} gravados, ${err} com erro. Tente de novo.`:`Pronto: ${n} registros importados.`;b.textContent='Concluído';if(!err)setTimeout(()=>{dlg.close();toast('Dados importados')},1200)}};
 /* ---------- eventos ---------- */

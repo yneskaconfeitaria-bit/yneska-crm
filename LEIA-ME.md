@@ -43,3 +43,6 @@ Mande o link, o e-mail e a senha provisória. No primeiro acesso ela pode tocar 
 - O plano grátis (Spark) aguenta com folga uma confeitaria: 50 mil leituras e 20 mil gravações por dia.
 - O banco começa vazio. Os dados de exemplo do painel do claude.ai não vêm junto.
 - Para liberar outra pessoa: crie a conta no Authentication e acrescente o UID dela nas regras.
+
+## Ao publicar mudança no app.js
+Troque a versão no fim do index.html (`app.js?v=...`) a cada mudança no app.js, para o navegador não misturar um index.html novo com um app.js antigo guardado no cache.

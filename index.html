@@ -566,6 +566,17 @@ function insights(C){
  return I
 }
 
+function vWhats(C){const W=S.config.whatsapp;if(!W)return'';
+ const limpa=t=>String(t).replace(/\s*\(.*$/,'').replace(/^preço\/disponibilidade: /,'');
+ const proc=(W.procura||[]).filter(r=>r[0]!=='elogio').slice(0,8).map(r=>({n:limpa(r[1]),x:+r[2]||0,lab:r[2],v:esc(r[0])}));
+ const pz=C.peds.filter(p=>p.canal==='WhatsApp'),pv=pz.filter(p=>!p.sem_valor);
+ const cz=C.clis.filter(c=>c.fonte==='whatsapp'||c.origem==='WhatsApp'),nf=cz.reduce((s,c)=>s+(c.orcamentos||[]).length,0),nfY=cz.reduce((s,c)=>s+(c.orcamentos||[]).filter(o=>o.parou==='Yneska').length,0);
+ return`<section style="grid-column:1/-1"><h2>Do WhatsApp Business (análise de ${esc(fmtD(W.importado||''))})</h2><p class="sub">Conversas de ${esc(W.periodo||'')}. Só entrou o que estava escrito: áudio e foto ficaram de fora, então os números são o mínimo comprovado.</p>
+ <div class="kpis"><div class="kpi"><span>Pedidos pelo WhatsApp</span><b>${pz.length}</b><span>${pv.length} com valor (${brl(pv.reduce((s,p)=>s+(+p.total||0),0))})</span></div>
+ <div class="kpi"><span>Contatos do WhatsApp</span><b>${cz.length}</b><span>${cz.filter(c=>c.n>0).length} compraram</span></div>
+ <div class="kpi"><span>Pediram e não fecharam</span><b>${nf}</b><span>em ${nfY} a última mensagem foi da Yneska</span></div></div>
+ <div class="grid2"><div><h2>O que mais perguntam no WhatsApp</h2>${barras(proc)}</div><div><h2>Perfil comercial</h2><div class="ins"><p>Horário: ${esc(W.horario||'—')}<br>Catálogo: ${esc(W.catalogo||'—')}</p></div>${W.catalogo==='vazio'?'<div class="ins"><p>O catálogo do WhatsApp está vazio. Cadastrar os doces com preço responde sozinho boa parte das perguntas de valor.</p></div>':''}</div></div>
+ ${(W.oportunidades||[]).length?`<h2 style="margin-top:14px">Oportunidades apontadas</h2>${W.oportunidades.map(r=>`<div class="ins"><span class="tag ${r[2]==='fato'?'g':''}">${esc(r[2]||'')}</span><p><b>${esc(r[0])}</b><br><small>${esc(r[1])}</small></p></div>`).join('')}`:''}</section>`}
 function vInsta(C){
  const I=S.config.insta;if(!I)return'';
  const limpa=t=>String(t).replace(/\s*\(.*$/,'');
@@ -599,7 +610,7 @@ function vIntel(C){
  ${barras(P.map(p=>({n:p.nome,x:p.q,lab:p.q,v:`${brl(p.rec)}<small>${p.mg===null||!(+p.custo_un>0)?'sem custo':'margem '+pct(p.mg)}</small>`})))}</section>
  <div class="grid2">
  <section><h2>Por categoria</h2><p class="sub">Faturamento de cada linha de produto.</p>${barras(cats.map(([k,o])=>({n:k,x:o.rec,lab:pct(o.rec/(tot||1)),v:brl(o.rec)})),'c')}</section>
-${vInsta(C)}
+${vInsta(C)}${vWhats(C)}
  <section><h2>Canais</h2><p class="sub">De onde vêm as vendas.</p>${barras(Object.entries(C.canal).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>({n:k,x:o.v,lab:o.n+' ped.',v:brl(o.v)})),'l')}</section>
  <section><h2>Ocasiões</h2><p class="sub">Por que as pessoas compram.</p>${barras(Object.entries(C.ocas).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>({n:k,x:o.v,lab:o.n+' ped.',v:brl(o.v)})))||'<p class="empty">Marque a ocasião nos pedidos.</p>'}</section>
  </div>`
